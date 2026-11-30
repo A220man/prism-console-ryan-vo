@@ -59,9 +59,13 @@ Tests: `backend/tests/test_llm_advisory.py`
 
 ### oidc-session — Keycloak OIDC login and role checks
 
-Status: planned
+Status: done
 
 Acceptance:
 - Authorization-code login with state, nonce, and PKCE protects every data endpoint.
 - Viewer, operator, and admin roles are enforced, and logout clears the session.
+
+Implementation: `backend/app/services/auth.py`, `backend/app/api/auth_router.py`, `backend/app/main.py`, `backend/app/api/routes.py`
+
+Tests: `backend/tests/test_oidc.py`
 

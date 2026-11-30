@@ -1,8 +1,10 @@
 """Catalog, history, evaluation, and replay routes."""
 from typing import Any
 
-from fastapi import APIRouter, Body, Request
+from fastapi import APIRouter, Body, Request, Depends
 from fastapi.responses import JSONResponse
+
+from app.services.auth import require_role
 
 from app.core.catalog import bind_argv, propose, require_page
 from app.core.errors import CatalogError
@@ -35,7 +37,7 @@ def evaluation() -> dict:
 
 
 @router.post("/analyses")
-def create_analysis(request: Request, payload: Any = Body(...)) -> dict:
+def create_analysis(request: Request, payload: Any = Body(...), _user: dict = Depends(require_role("operator", "admin"))) -> dict:
     result, inventory = propose(payload)
     record = request.app.state.store.create_analysis(result, inventory)
     return analysis_response(record, include_commands=True)
@@ -47,6 +49,7 @@ def list_analyses(
     application: str = "",
     limit: int = 20,
     offset: int = 0,
+    _user: dict = Depends(require_role("viewer", "operator", "admin")),
 ) -> dict:
     limit, offset = require_page(limit, offset)
     records, total = request.app.state.store.list_analyses(application.strip(), limit, offset)
@@ -59,7 +62,7 @@ def list_analyses(
 
 
 @router.get("/analyses/{analysis_id}", response_model=None)
-def get_analysis(request: Request, analysis_id: int) -> dict | JSONResponse:
+def get_analysis(request: Request, analysis_id: int, _user: dict = Depends(require_role("viewer", "operator", "admin"))) -> dict | JSONResponse:
     record = request.app.state.store.get_analysis(analysis_id)
     if record is None:
         return _missing()
@@ -67,7 +70,7 @@ def get_analysis(request: Request, analysis_id: int) -> dict | JSONResponse:
 
 
 @router.get("/analyses/{analysis_id}/export", response_model=None)
-def export_analysis(request: Request, analysis_id: int) -> dict | JSONResponse:
+def export_analysis(request: Request, analysis_id: int, _user: dict = Depends(require_role("operator", "admin"))) -> dict | JSONResponse:
     record = request.app.state.store.get_analysis(analysis_id)
     if record is None:
         return _missing()
@@ -82,6 +85,7 @@ def replay_argv(
     argv: list[str] = Body(...),
     command_path: str = Body(...),
     generator: str = Body("grounded"),
+    _user: dict = Depends(require_role("operator", "admin")),
 ) -> dict | JSONResponse:
     """Replay a user-supplied argv against a saved command."""
     record = request.app.state.store.get_analysis(analysis_id)
@@ -122,6 +126,7 @@ def advisory_argv(
     request: Request,
     analysis_id: int,
     argv: list[str] = Body(...),
+    _user: dict = Depends(require_role("operator", "admin")),
 ) -> dict | JSONResponse:
     """Return an LLM advisory explanation of a bind failure.
 
@@ -147,6 +152,7 @@ def score_agent_commands(
     request: Request,
     analysis_id: int,
     commands: list[str] = Body(..., embed=True),
+    _user: dict = Depends(require_role("operator", "admin")),
 ) -> dict | JSONResponse:
     """Score a pasted command list against a saved analysis's grounded commands."""
     record = request.app.state.store.get_analysis(analysis_id)
@@ -157,7 +163,7 @@ def score_agent_commands(
 
 
 @router.get("/audit")
-def list_audit(request: Request, limit: int = 20, offset: int = 0) -> dict:
+def list_audit(request: Request, limit: int = 20, offset: int = 0, _user: dict = Depends(require_role("viewer", "operator", "admin"))) -> dict:
     limit, offset = require_page(limit, offset)
     items, total = request.app.state.store.list_audit(limit, offset)
     return audit_response(items, total, limit, offset)

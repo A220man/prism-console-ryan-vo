@@ -85,13 +85,20 @@
     {
       "id": "oidc-session",
       "title": "Keycloak OIDC login and role checks",
-      "status": "planned",
+      "status": "done",
       "acceptance": [
         "Authorization-code login with state, nonce, and PKCE protects every data endpoint.",
         "Viewer, operator, and admin roles are enforced, and logout clears the session."
       ],
-      "implementation": [],
-      "tests": []
+      "implementation": [
+        "backend/app/services/auth.py",
+        "backend/app/api/auth_router.py",
+        "backend/app/main.py",
+        "backend/app/api/routes.py"
+      ],
+      "tests": [
+        "backend/tests/test_oidc.py"
+      ]
     }
   ]
 }
