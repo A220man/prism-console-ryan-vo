@@ -1,6 +1,18 @@
 # Changelog
 
+## 1.11.0 — work-in-progress checkpoint
+
+Partial code published for continued development. Known issues: STATUS.md.
+
 ## 1.10.0 — work-in-progress checkpoint
+
+### Fixed
+
+- **Test authentication**: Fixed `test_score_endpoint_scores_against_saved_analysis` in 
+  `backend/tests/test_agent_proposal_score.py` to properly authenticate test client sessions,
+  enabling the `POST /api/analyses/{id}/score` API endpoint to work in tests. 
+  Added `_client_with_mock_session()` helper that sets up a mock OIDC session with 
+  `oidc_user` and `oidc_roles` keys.
 
 Partial code published for continued development. Known issues: STATUS.md.
 
