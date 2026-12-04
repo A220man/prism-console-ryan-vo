@@ -1,5 +1,9 @@
 """Scoring a pasted command list against a saved analysis."""
 
+import json
+import os
+import itsdangerous
+import base64
 from fastapi.testclient import TestClient
 
 from app.core.evaluate import score_proposal
@@ -8,7 +12,32 @@ from app.main import create_app
 
 
 def _client(tmp_path):
-    return TestClient(create_app(tmp_path / "prism.sqlite"))
+    """Create a test client without authentication."""
+    db_path = os.path.join(tmp_path, "prism.sqlite")
+    app = create_app(db_path)
+    return TestClient(app)
+
+
+def _client_with_mock_session(tmp_path):
+    """Create a test client with mock OIDC session."""
+    db_path = os.path.join(tmp_path, "prism.sqlite")
+    app = create_app(db_path)
+    client = TestClient(app)
+    
+    # Set up mock OIDC session
+    session_dict = {
+        "oidc_user": {"id": 1, "roles": ["admin"]},
+        "oidc_roles": ["admin"]
+    }
+    json_str = json.dumps(session_dict)
+    json_bytes = json_str.encode("utf-8")
+    b64_json = base64.b64encode(json_bytes).decode("utf-8")
+    signer = itsdangerous.TimestampSigner("dev-secret-change-me")
+    signed = signer.sign(b64_json.encode("utf-8"))
+    cookie_val = signed.decode("utf-8")
+    client.cookies["session"] = cookie_val
+    
+    return client
 
 
 def test_score_proposal_ignores_argv_and_counts_precision_recall():
@@ -44,7 +73,7 @@ def test_score_proposal_rejects_non_string_entries():
 
 
 def test_score_endpoint_scores_against_saved_analysis(tmp_path):
-    client = _client(tmp_path)
+    client = _client_with_mock_session(tmp_path)
     created = client.post("/api/analyses", json=SURFACE_SAMPLE)
     analysis_id = created.json()["id"]
 
