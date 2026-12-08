@@ -27,7 +27,7 @@ def test_health_endpoint(tmp_path):
     client = _client(tmp_path)
     response = client.get("/api/health")
     assert response.status_code == 200
-    assert response.json() == {"status": "ok", "version": "1.9.0"}
+    assert response.json() == {"status": "ok", "version": "1.11.0"}
 
 
 def test_sample_endpoint_public(tmp_path):
