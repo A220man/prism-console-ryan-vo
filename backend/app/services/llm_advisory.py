@@ -102,6 +102,8 @@ Keep it under 30 words. Do not invent a successful binding.
                 advisory = data["choices"][0]["message"]["content"].strip()
             else:
                 advisory = data["content"][0]["text"].strip()
+            if not advisory or not advisory.strip():
+                return {"error": "provider returned empty advisory"}
             return {"advisory": advisory}
     except Exception as exc:  # noqa: BLE001
         return {"error": f"provider call failed: {exc}"}

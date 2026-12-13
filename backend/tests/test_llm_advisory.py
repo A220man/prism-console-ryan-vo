@@ -72,3 +72,28 @@ async def test_invalid_provider_returns_error(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.setenv("LLM_API_KEY", "randomkey123")
     result = await explain_bind_failure(["--title", "sample"], [])
     assert "error" in result
+
+
+@pytest.mark.asyncio
+async def test_empty_advisory_returns_error(monkeypatch: pytest.MonkeyPatch, mocker) -> None:
+    """LLM returns empty advisory returns error."""
+    monkeypatch.setenv("LLM_API_KEY", "sk-test123")
+
+    from unittest.mock import MagicMock
+    mock_resp = MagicMock()
+    mock_resp.status_code = 200
+    # Return empty advisory content
+    mock_resp.json = lambda: {
+        "choices": [{"message": {"content": ""}}]
+    }
+
+    with patch("app.services.llm_advisory.httpx.AsyncClient") as mock_client_cls:
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.__aexit__.return_value = None
+        mock_client.post = AsyncMock(return_value=mock_resp)
+        mock_client_cls.return_value = mock_client
+
+        result = await explain_bind_failure(["--title", "sample"], [])
+        assert "error" in result
+        assert "empty advisory" in result["error"]
