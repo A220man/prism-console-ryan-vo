@@ -97,3 +97,26 @@ async def test_empty_advisory_returns_error(monkeypatch: pytest.MonkeyPatch, moc
         result = await explain_bind_failure(["--title", "sample"], [])
         assert "error" in result
         assert "empty advisory" in result["error"]
+
+
+
+@pytest.mark.asyncio
+async def test_provider_returns_non_200_status(monkeypatch: pytest.MonkeyPatch, mocker) -> None:
+    """Provider returns non-200 status code returns error."""
+    monkeypatch.setenv("LLM_API_KEY", "sk-test123")
+
+    from unittest.mock import MagicMock
+    mock_resp = MagicMock()
+    mock_resp.status_code = 500
+    mock_resp.json = lambda: {"error": "internal server error"}
+
+    with patch("app.services.llm_advisory.httpx.AsyncClient") as mock_client_cls:
+        mock_client = AsyncMock()
+        mock_client.__aenter__.return_value = mock_client
+        mock_client.__aexit__.return_value = None
+        mock_client.post = AsyncMock(return_value=mock_resp)
+        mock_client_cls.return_value = mock_client
+
+        result = await explain_bind_failure(["--title", "sample"], [])
+        assert "error" in result
+        assert "provider responded 500" in result["error"]
